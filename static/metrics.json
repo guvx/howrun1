@@ -1,0 +1,1 @@
+{"timestep": 12500, "episodes": 163885, "mean_reward": -110.52201843261719, "best_reward": -100.7344970703125, "recent_reward": -104.30498504638672, "mean_length": 722.31, "training_time": 198, "fps": 62.94090555248253}

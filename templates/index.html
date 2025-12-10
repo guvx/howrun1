@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Evolution Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+
+<style>
+    :root {
+        --color-sky-top: #a8d5ff; 
+        --color-sky-bottom: #d4f1f9; 
+        --color-grass: #7fb069;
+        --color-purple: #8b5fbf;
+        --color-purple-dark: #6d4699;
+        --color-dark: #2c2c2c;
+        --color-white: #ffffff;
+        --color-cream: #f5f5dc;
+        --color-shadow: #5a5a5a;
+        --color-green: #0d8050;
+        --color-red: #ff4444;
+        --color-orange: #ff8c42;
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    body { 
+        margin: 0; 
+        padding: 20px; 
+        min-height: 100vh; 
+        /* Background Gradient (Sky to Grass) */
+        background: linear-gradient(to bottom, #d6eaff 0%, #e8f5ff 80%, var(--color-grass) 80%, var(--color-grass) 100%);
+        color: var(--color-dark); 
+        font-family: 'VT323', monospace; 
+        overflow-x: hidden;
+        position: relative; 
+    }
+
+    /* Audio Enable Overlay */
+    #audio-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.85);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+        gap: 20px;
+    }
+    #audio-overlay.hidden {
+        display: none;
+    }
+    #audio-overlay h2 {
+        font-size: 48px;
+        color: var(--color-purple);
+        text-shadow: 4px 4px 0px #000;
+        margin: 0;
+        text-align: center;
+        padding: 0 20px;
+    }
+    #enable-audio-btn {
+        font-family: 'VT323', monospace;
+        font-size: 36px;
+        background-color: var(--color-purple);
+        color: #fff;
+        border: 4px solid var(--color-dark);
+        border-radius: 12px;
+        padding: 15px 40px;
+        cursor: pointer;
+        transition: all 0.1s;
+        text-transform: uppercase;
+        box-shadow: 6px 6px 0px var(--color-shadow);
+    }
+    #enable-audio-btn:hover {
+        background-color: var(--color-purple-dark);
+    }
+    #enable-audio-btn:active {
+        transform: translate(3px, 3px);
+        box-shadow: 3px 3px 0px var(--color-shadow);
+    }
+
+    /* Cloud Styling - z-index is low to keep them in the background */
+    .cloud {
+        position: absolute;
+        width: 100px;
+        height: 35px;
+        background: var(--color-white);
+        border-radius: 20px;
+        border: 3px solid var(--color-dark);
+        box-shadow: 3px 3px 0px var(--color-shadow);
+        z-index: 5; 
+    }
+
+    .cloud::before, .cloud::after {
+        content: '';
+        position: absolute;
+        background: var(--color-white);
+        border: 3px solid var(--color-dark);
+        border-radius: 50%;
+        box-shadow: 3px 3px 0px var(--color-shadow);
+    }
+
+    .cloud::before {
+        width: 40px;
+        height: 40px;
+        top: -20px;
+        left: 15px;
+    }
+
+    .cloud::after {
+        width: 60px;
+        height: 60px;
+        top: -30px;
+        right: 15px;
+        z-index: 1;
+    }
+
+    /* Random Cloud Positions */
+    .cloud:nth-child(1) { top: 50px; left: 10%; transform: scale(1.2); }
+    .cloud:nth-child(2) { top: 250px; right: 5%; transform: scale(0.8); }
+    .cloud:nth-child(3) { top: 500px; left: 30%; transform: scale(1); }
+    .cloud:nth-child(4) { top: 100px; right: 25%; transform: scale(0.9) rotate(-5deg); }
+    .cloud:nth-child(5) { top: 600px; right: 15%; transform: scale(0.7) rotate(5deg); }
+    .cloud:nth-child(6) { top: 750px; left: 5%; transform: scale(1.1) rotate(10deg); }
+
+
+    /* Header */
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        position: relative;
+        z-index: 100; /* Must be highest to ensure buttons/logo are on top */
+        gap: 15px; 
+    }
+
+    .logo-wrapper {
+        background-color: var(--color-cream);
+        border: 4px solid var(--color-dark);
+        border-radius: 15px;
+        padding: 10px 20px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        box-shadow: 6px 6px 0px var(--color-shadow);
+    }
+
+    .logo-text {
+        margin: 0;
+        font-size: 48px; 
+        color: var(--color-purple); 
+        text-shadow: 3px 3px 0px var(--color-dark); 
+        letter-spacing: 2px;
+        line-height: 1;
+        -webkit-text-stroke: 2px var(--color-dark);
+    }
+    
+    /* MODIFIED: Title Styling with Press Start 2P */
+    .header-title-wrapper {
+        padding: 0 10px; 
+        flex-grow: 1;
+        text-align: center; 
+    }
+
+    .header-title-wrapper h1 {
+        margin: 0;
+        font-family: 'Press Start 2P', cursive;
+        font-size: 38px; 
+        color: var(--color-purple);
+        text-shadow: 4px 4px 0px var(--color-dark); 
+        letter-spacing: 0; 
+        line-height: 1;
+        -webkit-text-stroke: none;
+        text-align: center;
+    }
+    /* End New Header Title Styling */
+
+    .header-button {
+        font-family: 'VT323', monospace;
+        font-size: 32px;
+        background-color: var(--color-purple);
+        color: var(--color-white);
+        border: 4px solid var(--color-dark);
+        border-radius: 12px;
+        padding: 10px 20px;
+        cursor: pointer;
+        transition: all 0.1s;
+        box-shadow: 6px 6px 0px var(--color-shadow);
+    }
+    .header-button:hover {
+        background-color: var(--color-purple-dark);
+    }
+    .header-button:active {
+        /* Fixes the text jump by compensating for the 1px total size shrinkage */
+        transform: translate(2px, 2px);
+        box-shadow: 3px 3px 0px var(--color-shadow);
+        margin-right: 1px; 
+        margin-bottom: 1px;
+    }
+    .header-button.is-muted {
+        background-color: #999;
+    }
+
+    /* Walker Animation */
+    .walker {
+        position: relative;
+        width: 60px;
+        height: 50px;
+    }
+    .walker-body {
+        width: 50px;
+        height: 22px;
+        background-color: var(--color-purple);
+        border: 3px solid var(--color-dark);
+        border-radius: 6px;
+        position: absolute;
+        top: 8px;
+        left: 5px;
+        z-index: 2;
+    }
+    .leg {
+        width: 12px;
+        height: 30px;
+        background-color: var(--color-purple-dark);
+        border: 2px solid var(--color-dark);
+        border-radius: 3px;
+        position: absolute;
+        bottom: 0;
+        transform-origin: top center;
+    }
+    @keyframes walk-left {
+        0%, 100% { transform: rotate(-20deg) translateY(0); }
+        50% { transform: rotate(20deg) translateY(-3px); }
+    }
+    @keyframes walk-right {
+        0%, 100% { transform: rotate(20deg) translateY(0); }
+        50% { transform: rotate(-20deg) translateY(-3px); }
+    }
+    .leg.left {
+        left: 12px;
+        animation: walk-left 0.6s infinite ease-in-out;
+        z-index: 1;
+    }
+    .leg.right {
+        right: 12px;
+        animation: walk-right 0.6s infinite ease-in-out;
+        z-index: 3;
+    }
+
+    /* Main Layout */
+    .main-container {
+        display: grid;
+        grid-template-columns: 320px 1fr 320px;
+        gap: 20px;
+        max-width: 1600px;
+        margin: 0 auto;
+        position: relative;
+        z-index: 50; /* Z-INDEX FIX: Ensures panels are above clouds (z-index: 5) */
+        align-items: start;
+    }
+    
+    /* FIX: Ensure left and right panels stay in their columns on desktop */
+    .left-panels {
+        grid-column: 1;
+        order: 1; 
+    }
+    .right-panels {
+        grid-column: 3; 
+        order: 3;
+    }
+
+
+    .left-panels, .right-panels {
+        position: static;
+        top: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+    
+    .right-panels .panel {
+        width: 100%;
+    }
+
+    .center-column {
+        grid-column: 2;
+        order: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 15px;
+    }
+
+    /* Panel Styling */
+    .panel {
+        background-color: var(--color-cream);
+        border: 4px solid var(--color-dark);
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 6px 6px 0px var(--color-shadow);
+        position: relative;
+        width: 100%; 
+    }
+    .panel-title {
+        position: absolute;
+        top: -15px;
+        left: 20px;
+        background-color: var(--color-cream);
+        padding: 0 12px;
+        font-size: 26px;
+        font-weight: bold;
+        border: 3px solid var(--color-dark);
+        border-radius: 15px;
+        letter-spacing: 1px;
+    }
+
+    .control-item {
+        margin-top: 15px;
+        padding: 12px;
+        background-color: var(--color-white);
+        border: 3px solid var(--color-dark);
+        border-radius: 10px;
+        font-size: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 50px;
+        transition: all 0.3s ease;
+    }
+    .control-label {
+        color: var(--color-green);
+        font-weight: bold;
+        font-size: 20px;
+    }
+    .control-value {
+        font-size: 18px;
+        color: #666;
+    }
+
+    .metric-value {
+        color: var(--color-purple);
+        font-weight: bold;
+        font-size: 22px;
+        letter-spacing: 1px;
+        transition: all 0.3s ease;
+    }
+
+    .metric-good {
+        color: var(--color-green);
+    }
+
+    .metric-bad {
+        color: var(--color-red);
+    }
+
+    @keyframes pulse-green {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.1); color: #0fa060; }
+    }
+
+    .metric-improved {
+        animation: pulse-green 0.5s ease;
+    }
+
+    @keyframes glow {
+        0%, 100% { box-shadow: 0 0 5px rgba(139, 95, 191, 0.5); }
+        50% { box-shadow: 0 0 20px rgba(139, 95, 191, 0.8); }
+    }
+
+    .highlight {
+        animation: glow 1s ease;
+        border-color: var(--color-purple) !important;
+    }
+    
+    .button-container {
+        margin-top: 15px;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        padding-top: 10px;
+        border-top: 2px solid rgba(44, 44, 44, 0.1);
+    }
+
+    /* Progress Bar */
+    .progress-container {
+        margin-top: 15px;
+        padding: 12px;
+        background-color: var(--color-white);
+        border: 3px solid var(--color-dark);
+        border-radius: 10px;
+    }
+    .progress-label {
+        font-size: 18px;
+        color: var(--color-purple);
+        font-weight: bold;
+        margin-bottom: 6px;
+        display: flex;
+        justify-content: space-between;
+    }
+    .progress-bar-bg {
+        width: 100%;
+        height: 25px;
+        background-color: #e0e0e0;
+        border: 3px solid var(--color-dark);
+        border-radius: 6px;
+        overflow: hidden;
+        position: relative;
+    }
+    .progress-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--color-purple), var(--color-purple-dark));
+        transition: width 0.5s ease;
+        position: relative;
+    }
+    .progress-bar-fill::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        right: 0;
+        background: linear-gradient(
+            90deg,
+            transparent,
+            rgba(255, 255, 255, 0.3),
+            transparent
+        );
+        animation: shimmer 2s infinite;
+    }
+    @keyframes shimmer {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+    }
+
+    /* Run Wrapper Panels (CA Panel) */
+    .run-panel {
+        margin-top: 15px;
+        max-width: 400px; 
+        width: 100%;
+        margin-left: auto; 
+        margin-right: auto; 
+    }
+    .input-wrapper {
+        margin-top: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .input-label {
+        font-size: 18px;
+        color: var(--color-purple);
+        font-weight: bold;
+        letter-spacing: 1px;
+    }
+    .input-with-button {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+    .input-box {
+        padding: 8px 45px 8px 10px;
+        font-family: 'VT323', monospace;
+        font-size: 16px;
+        border: 3px solid var(--color-dark);
+        border-radius: 8px;
+        background-color: var(--color-white);
+        outline: none;
+        width: 100%;
+    }
+    .action-button {
+        position: absolute;
+        right: 5px;
+        font-family: 'VT323', monospace;
+        font-size: 16px; 
+        background-color: var(--color-purple);
+        color: var(--color-white);
+        border: 2px solid var(--color-dark); 
+        border-radius: 4px; 
+        padding: 2px 6px; 
+        cursor: pointer;
+        transition: all 0.1s;
+        box-shadow: 1px 1px 0px var(--color-shadow); 
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 80%; 
+        top: 50%;
+        transform: translateY(-50%);
+    }
+    .action-button:hover {
+        background-color: var(--color-purple-dark);
+    }
+    .action-button:active {
+        transform: translate(0px, 0px) translateY(-50%); 
+        box-shadow: 0px 0px 0px var(--color-shadow);
+    }
+    .action-button.copied {
+        background-color: var(--color-green);
+    }
+
+    .icon-button {
+        font-family: 'VT323', monospace;
+        font-size: 28px;
+        background-color: var(--color-purple);
+        color: var(--color-white);
+        border: 3px solid var(--color-dark);
+        border-radius: 8px;
+        padding: 6px 14px;
+        cursor: pointer;
+        transition: all 0.1s;
+        box-shadow: 4px 4px 0px var(--color-shadow);
+        line-height: 1;
+    }
+    .icon-button:hover {
+        background-color: var(--color-purple-dark);
+    }
+    .icon-button:active {
+        transform: translate(2px, 2px);
+        box-shadow: 2px 2px 0px var(--color-shadow);
+    }
+
+    /* Video Screen */
+    #image-container { 
+        width: 100%; 
+        aspect-ratio: 16 / 9; 
+        border: 6px solid var(--color-dark); 
+        border-radius: 15px;
+        background-color: #000; 
+        box-shadow: 8px 8px 0px var(--color-shadow);
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+    #stream-image { 
+        width: 100%; 
+        height: 100%; 
+        object-fit: cover;
+        display: none;
+        border-radius: 10px;
+    }
+    #stream-image.loaded {
+        display: block;
+    }
+    #stream-image.fullscreen {
+        object-fit: contain;
+    }
+
+    .fullscreen-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background-color: #000;
+        z-index: 9998;
+        align-items: center;
+        justify-content: center;
+    }
+    .fullscreen-overlay.active {
+        display: flex;
+    }
+    .fullscreen-overlay img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+    .fullscreen-close {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        font-family: 'VT323', monospace;
+        font-size: 48px;
+        background-color: var(--color-purple);
+        color: #fff;
+        border: 4px solid var(--color-dark);
+        border-radius: 12px;
+        padding: 10px 20px;
+        cursor: pointer;
+        box-shadow: 6px 6px 0px var(--color-shadow);
+        z-index: 9999;
+    }
+    .fullscreen-close:hover {
+        background-color: var(--color-purple-dark);
+    }
+    
+    .stream-controls {
+        position: absolute;
+        bottom: 12px;
+        right: 12px;
+        display: flex;
+        gap: 8px;
+        z-index: 10;
+    }
+    .stream-btn {
+        font-family: 'VT323', monospace;
+        font-size: 20px;
+        background-color: rgba(139, 95, 191, 0.9);
+        color: #fff;
+        border: 3px solid var(--color-dark);
+        border-radius: 8px;
+        padding: 6px 10px;
+        cursor: pointer;
+        box-shadow: 3px 3px 0px var(--color-shadow);
+        transition: all 0.1s;
+    }
+    .stream-btn:hover {
+        background-color: var(--color-purple-dark);
+    }
+    .stream-btn:active {
+        transform: translate(2px, 2px);
+        box-shadow: 1px 1px 0px var(--color-shadow);
+    }
+    
+    .loading-spinner {
+        border: 6px solid rgba(139, 95, 191, 0.3);
+        border-top: 6px solid var(--color-purple);
+        border-radius: 50%;
+        width: 60px;
+        height: 60px;
+        animation: spin 1s linear infinite;
+        position: absolute;
+    }
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    .loading-text {
+        position: absolute;
+        bottom: 15px;
+        color: var(--color-purple);
+        font-size: 22px;
+        text-shadow: 2px 2px 0px #000;
+    }
+    
+    .error-message {
+        color: #ff4444;
+        font-size: 20px;
+        text-align: center;
+        padding: 15px;
+        text-shadow: 2px 2px 0px #000;
+        display: none;
+    }
+    .error-message.visible {
+        display: block;
+    }
+
+    /* Achievement Toast */
+    .achievement-toast {
+        position: fixed;
+        top: 20px;
+        right: -400px;
+        background-color: var(--color-cream);
+        border: 5px solid var(--color-dark);
+        border-radius: 15px;
+        padding: 20px 25px;
+        box-shadow: 8px 8px 0px var(--color-shadow);
+        z-index: 9000;
+        transition: right 0.5s ease;
+        max-width: 350px;
+    }
+    .achievement-toast.show {
+        right: 20px;
+    }
+    .achievement-header {
+        font-size: 28px;
+        color: var(--color-purple);
+        font-weight: bold;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .achievement-text {
+        font-size: 22px;
+        color: var(--color-dark);
+        line-height: 1.3;
+    }
+
+    /* Description Box (Now ABOUT) */
+    .description-panel {
+        margin-top: 0;
+        background-color: #e8d4f8;
+        border: 4px dashed var(--color-purple);
+        border-radius: 15px;
+        padding: 20px 25px;
+        box-shadow: 6px 6px 0px var(--color-shadow);
+        position: relative;
+        width: 100%;
+        max-width: none;
+    }
+    .description-panel::before {
+        content: 'ABOUT';
+        position: absolute;
+        top: -16px;
+        left: 30px;
+        background-color: #e8d4f8;
+        padding: 0 12px;
+        font-size: 24px;
+        font-weight: bold;
+        border: 3px solid var(--color-purple);
+        border-radius: 12px;
+        letter-spacing: 1px;
+    }
+    .description-panel p {
+        font-size: 18px;
+        line-height: 1.5;
+        color: var(--color-dark);
+        margin: 0;
+    }
+
+    .links-container {
+        margin-top: 20px;
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        justify-content: center;
+        width: 100%;
+    }
+
+    #creator-link {
+        display: inline-block;
+        font-size: 22px;
+        color: var(--color-purple);
+        text-decoration: none;
+        padding: 8px 18px;
+        border: 3px solid var(--color-purple);
+        border-radius: 10px;
+        background-color: var(--color-cream);
+        transition: all 0.2s;
+        box-shadow: 4px 4px 0px var(--color-shadow);
+        font-weight: bold;
+        letter-spacing: 1px;
+    }
+    #creator-link:hover {
+        background-color: var(--color-purple);
+        color: var(--color-white);
+        transform: translate(2px, 2px);
+        box-shadow: 2px 2px 0px var(--color-shadow);
+    }
+
+    /* RESPONSIVE LAYOUT FIXES START HERE */
+    
+    @media (max-width: 1400px) {
+        .main-container {
+            grid-template-columns: 280px 1fr 280px;
+            gap: 15px;
+        }
+    }
+
+    @media (max-width: 1200px) {
+        .main-container {
+            /* Switch to 2 columns: Left Panel | Center Content */
+            grid-template-columns: 260px 1fr;
+            gap: 15px;
+        }
+        
+        .center-column {
+            /* Keep it in the second column */
+            grid-column: 2;
+        }
+        
+        .right-panels {
+            /* Move Right Panel below all content, spanning both columns */
+            display: flex;
+            grid-column: 1 / -1; 
+            flex-direction: row; /* Layout content horizontally */
+            flex-wrap: wrap; 
+            justify-content: space-between; /* Space out the panels horizontally */
+            order: 3; 
+        }
+        
+        .right-panels .panel {
+            /* Ensure panels use appropriate width in the row layout */
+            width: 48%; 
+            min-width: 300px;
+        }
+        
+        /* Ensure left panel still sits in the first column */
+        .left-panels {
+            grid-column: 1;
+            order: 1;
+        }
+    }
+
+    @media (max-width: 968px) {
+        .main-container {
+            /* Switch to single column */
+            grid-template-columns: 1fr;
+        }
+        
+        /* Make the Center Column (video + CA + description) the top element */
+        .center-column {
+            grid-column: 1;
+            order: 1;
+        }
+        
+        /* Move the Right Panel below the Center Column */
+        .right-panels {
+            grid-column: 1;
+            order: 2; 
+            flex-direction: column; /* Stack panels vertically on small screens */
+            gap: 20px; /* Restore gap */
+        }
+
+        .right-panels .panel {
+            width: 100%; /* Ensure panels take full width */
+            min-width: unset;
+        }
+        
+        /* Move the Left Panels below the Right Panel */
+        .left-panels {
+            display: flex;
+            grid-column: 1;
+            order: 3;
+        }
+        
+        /* Responsive adjustments for new header title */
+        .header {
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .header-title-wrapper {
+            order: 3;
+            width: 100%;
+            margin-top: 10px;
+            padding: 0; /* Ensure no padding/margin issues on mobile */
+        }
+        .logo-wrapper {
+            order: 1;
+        }
+        #mute-button {
+            order: 2;
+        }
+        
+        .achievement-toast {
+            max-width: calc(100% - 40px);
+        }
+        .logo-text {
+            font-size: 36px;
+        }
+        .header-title-wrapper h1 {
+            font-size: 32px; /* Adjusted size for new pixel font on mobile */
+        }
+    }
+
+    @media (max-width: 640px) {
+        body { padding: 10px; }
+        .logo-text { font-size: 32px; }
+        .logo-wrapper { padding: 8px 15px; }
+        .walker { width: 50px; height: 40px; }
+        .walker-body { width: 40px; height: 18px; }
+        .leg { width: 10px; height: 25px; }
+        .panel-title, .description-panel::before { font-size: 20px; }
+        .description-panel p { font-size: 16px; }
+        .header-title-wrapper h1 {
+            font-size: 28px; /* Adjusted size for new pixel font on small mobile */
+        }
+    }
+</style>
+</head>
+<body>
+
+    <div id="audio-overlay">
+        <h2>ENABLE RETRO SOUNDTRACK?</h2>
+        <button id="enable-audio-btn">♪ START</button>
+    </div>
+
+    <div class="achievement-toast" id="achievement-toast">
+        <div class="achievement-header">
+            <span>🏆</span>
+            <span>NEW RECORD!</span>
+        </div>
+        <div class="achievement-text" id="achievement-text">
+            Best reward improved to 250.5!
+        </div>
+    </div>
+
+    <div class="fullscreen-overlay" id="fullscreen-overlay">
+        <button class="fullscreen-close" onclick="closeFullscreen()">✕</button>
+        <img id="fullscreen-image" src="/stream" alt="Fullscreen stream">
+    </div>
+
+    <div class="cloud"></div>
+    <div class="cloud"></div>
+    <div class="cloud"></div>
+    <div class="cloud"></div>
+    <div class="cloud"></div>
+    <div class="cloud"></div>
+
+    <audio id="bkg-music" loop> 
+        <source src="https://cdn.pixabay.com/audio/2025/06/09/audio_2d8de8e2ad.mp3" type="audio/mpeg">
+        Your browser does not support the audio element.
+    </audio>
+    
+    <div class="header">
+        <div class="logo-wrapper">
+            <div class="walker">
+                <div class="leg left"></div>
+                <div class="walker-body"></div>
+                <div class="leg right"></div>
+            </div>
+        </div>
+        
+        <div class="header-title-wrapper">
+            <h1>HOW TO RUN?</h1>
+        </div>
+        
+        <button id="mute-button" class="header-button" onclick="toggleMute()" aria-label="Toggle audio">♪</button>
+    </div>
+    
+    <div class="main-container">
+        
+        <div class="left-panels">
+            <div class="panel">
+                <div class="panel-title">SYSTEM</div>
+                
+                <div class="control-item">
+                    <span class="control-label">Stream</span>
+                    <span class="metric-value metric-good" id="stream-status">ONLINE</span>
+                </div>
+
+                <div class="control-item">
+                    <span class="control-label">Timestep</span>
+                    <span class="metric-value" id="timestep">0</span>
+                </div>
+
+                <div class="control-item">
+                    <span class="control-label">Episodes</span>
+                    <span class="metric-value" id="episodes">0</span>
+                </div>
+
+                <div class="control-item">
+                    <span class="control-label">Training Time</span>
+                    <span class="metric-value" id="training-time">0s</span>
+                </div>
+
+                <div class="progress-container">
+                    <div class="progress-label">
+                        <span>Progress</span>
+                        <span id="progress-percent">0%</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="progress-bar" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="center-column">
+            
+            <div id="image-container">
+                <div class="loading-spinner"></div>
+                <div class="loading-text">LOADING STREAM...</div>
+                <div class="error-message">
+                    ⚠ STREAM OFFLINE<br>
+                    Unable to connect to video feed
+                </div>
+                <img id="stream-image" src="/stream" alt="Live How To Run">
+                <div class="stream-controls">
+                    <button class="stream-btn" onclick="toggleFullscreen()" title="Fullscreen">⛶</button>
+                </div>
+            </div>
+            
+            <div class="panel run-panel">
+                <div class="panel-title">CA</div>
+                <div class="input-wrapper">
+                    <span class="input-label">$RUN</span>
+                    <div class="input-with-button">
+                        <input type="text" value="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" id="address-input" class="input-box" readonly aria-label="Run address">
+                        <button class="action-button" onclick="copyText()" id="copy-btn" aria-label="Copy address">📋</button>
+                    </div>
+                </div>
+            </div>
+            <div class="description-panel">
+                <p>
+                    This is a real-time stream of an autonomous digital being powered by AI. Utilizing a sophisticated evolutionary algorithm, the AI is actively training and adapting its morphology and control systems to master the complex physics of movement in a virtual environment.
+                </p>
+            </div>
+
+            <div class="links-container">
+                <a id="creator-link" href="https://x.com/0xguv" target="_blank" rel="noopener noreferrer">
+                    Twitter
+                </a>
+
+                <a id="creator-link" href="https://pump.fun" target="_blank" rel="noopener noreferrer">
+                    Pump Fun
+                </a>
+            </div>
+        </div>
+
+        <div class="right-panels">
+            <div class="panel">
+                <div class="panel-title">METRICS</div>
+                
+                <div class="control-item" id="best-reward-item">
+                    <span class="control-label">Best Reward</span>
+                    <span class="metric-value" id="best-reward">0.00</span>
+                </div>
+
+                <div class="control-item">
+                    <span class="control-label">Mean Reward</span>
+                    <span class="metric-value" id="mean-reward">0.00</span>
+                </div>
+
+                <div class="control-item">
+                    <span class="control-label">Recent Reward</span>
+                    <span class="metric-value" id="recent-reward">0.00</span>
+                </div>
+
+                <div class="control-item">
+                    <span class="control-label">Avg Episode</span>
+                    <span class="metric-value" id="mean-length">0</span>
+                </div>
+
+                <div class="control-item">
+                    <span class="control-label">Training FPS</span>
+                    <span class="metric-value" id="fps">0</span>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+
+    <script>
+        const CONFIG = {
+            streamUrl: '/stream',
+            metricsUrl: '/metrics',
+            metricsUpdateInterval: 1000,
+            copySuccessDuration: 2000,
+            streamLoadTimeout: 10000,
+            totalTimesteps: 1000000
+        };
+
+        // State
+        let previousBestReward = 0;
+        let metricsHistory = {
+            bestReward: 0
+        };
+
+        // Audio Management
+        const audio = document.getElementById('bkg-music');
+        const muteButton = document.getElementById('mute-button');
+        const audioOverlay = document.getElementById('audio-overlay');
+        const enableAudioBtn = document.getElementById('enable-audio-btn');
+        
+        const iconOn = '♪';
+        const iconOff = '✕';
+        
+        let audioEnabled = false;
+
+        enableAudioBtn.addEventListener('click', function() {
+            audioEnabled = true;
+            audioOverlay.classList.add('hidden');
+            audio.play().catch(error => {
+                console.log("Audio play failed:", error);
+                muteButton.innerHTML = iconOff;
+                muteButton.classList.add('is-muted');
+            });
+            muteButton.innerHTML = iconOn;
+            muteButton.classList.remove('is-muted');
+        });
+
+        function toggleMute() {
+            if (!audioEnabled) {
+                audioEnabled = true;
+                audio.play().catch(error => {
+                    console.log("Audio play failed:", error);
+                });
+            }
+            
+            if (audio.muted || audio.paused) {
+                audio.muted = false;
+                muteButton.innerHTML = iconOn;
+                muteButton.classList.remove('is-muted');
+                muteButton.setAttribute('aria-label', 'Mute audio');
+                if (audio.paused) {
+                    audio.play().catch(error => {
+                        console.log("Audio play failed:", error);
+                    });
+                }
+            } else {
+                audio.muted = true;
+                muteButton.innerHTML = iconOff;
+                muteButton.classList.add('is-muted');
+                muteButton.setAttribute('aria-label', 'Unmute audio');
+            }
+        }
+
+        function copyText() {
+            const copyText = document.getElementById("address-input");
+            const btn = document.getElementById("copy-btn");
+            const originalText = btn.innerHTML;
+            
+            copyText.select();
+            copyText.setSelectionRange(0, 99999);
+            
+            navigator.clipboard.writeText(copyText.value).then(() => {
+                btn.innerHTML = '✓';
+                btn.classList.add('copied');
+                btn.setAttribute('aria-label', 'Address copied');
+                
+                setTimeout(function() {
+                    btn.innerHTML = originalText;
+                    btn.classList.remove('copied');
+                    btn.setAttribute('aria-label', 'Copy address');
+                }, CONFIG.copySuccessDuration);
+            }).catch(err => {
+                console.error('Copy failed:', err);
+            });
+        }
+
+        // Fullscreen
+        function toggleFullscreen() {
+            const overlay = document.getElementById('fullscreen-overlay');
+            const fullscreenImg = document.getElementById('fullscreen-image');
+            
+            overlay.classList.add('active');
+            fullscreenImg.src = '/stream?t=' + new Date().getTime();
+        }
+
+        function closeFullscreen() {
+            const overlay = document.getElementById('fullscreen-overlay');
+            overlay.classList.remove('active');
+        }
+
+        // Achievement toast
+        function showAchievement(text) {
+            const toast = document.getElementById('achievement-toast');
+            const textEl = document.getElementById('achievement-text');
+            
+            textEl.textContent = text;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 4000);
+        }
+
+        // Format numbers
+        function formatNumber(num) {
+            if (num >= 1000000) {
+                return (num / 1000000).toFixed(1) + 'M';
+            } else if (num >= 1000) {
+                return (num / 1000).toFixed(1) + 'K';
+            }
+            return Math.round(num).toString();
+        }
+
+        function formatTime(seconds) {
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+            
+            if (hours > 0) {
+                return `${hours}h ${minutes}m`;
+            } else if (minutes > 0) {
+                return `${minutes}m ${secs}s`;
+            }
+            return `${secs}s`;
+        }
+
+        // Fetch and update metrics
+        async function updateMetrics() {
+            try {
+                const response = await fetch(CONFIG.metricsUrl);
+                const data = await response.json();
+                
+                // Update system stats
+                document.getElementById('timestep').textContent = formatNumber(data.timestep);
+                document.getElementById('episodes').textContent = data.episodes;
+                document.getElementById('training-time').textContent = formatTime(data.training_time);
+                
+                // Update progress bar
+                const progress = Math.min((data.timestep / CONFIG.totalTimesteps) * 100, 100);
+                document.getElementById('progress-bar').style.width = progress + '%';
+                document.getElementById('progress-percent').textContent = progress.toFixed(1) + '%';
+                
+                // Update metrics
+                const bestRewardEl = document.getElementById('best-reward');
+                const bestRewardItem = document.getElementById('best-reward-item');
+                
+                // Check for new best reward
+                if (data.best_reward > previousBestReward && previousBestReward > 0) {
+                    showAchievement(`New best reward: ${data.best_reward.toFixed(2)}!`);
+                    bestRewardEl.classList.add('metric-improved');
+                    bestRewardItem.classList.add('highlight');
+                    
+                    setTimeout(() => {
+                        bestRewardEl.classList.remove('metric-improved');
+                        bestRewardItem.classList.remove('highlight');
+                    }, 1000);
+                }
+                previousBestReward = data.best_reward;
+                
+                bestRewardEl.textContent = data.best_reward.toFixed(2);
+                document.getElementById('mean-reward').textContent = data.mean_reward.toFixed(2);
+                document.getElementById('recent-reward').textContent = data.recent_reward.toFixed(2);
+                document.getElementById('mean-length').textContent = Math.round(data.mean_length);
+                document.getElementById('fps').textContent = Math.round(data.fps);
+                
+                // Color code rewards
+                const recentRewardEl = document.getElementById('recent-reward');
+                recentRewardEl.classList.remove('metric-good', 'metric-bad');
+                if (data.recent_reward > 0) {
+                    recentRewardEl.classList.add('metric-good');
+                } else if (data.recent_reward < 0) {
+                    recentRewardEl.classList.add('metric-bad');
+                }
+                
+            } catch (error) {
+                console.error('Failed to fetch metrics:', error);
+            }
+        }
+
+        // Start metrics updates
+        setInterval(updateMetrics, CONFIG.metricsUpdateInterval);
+        updateMetrics(); // Initial fetch
+
+        // Stream Image Loading
+        const streamImage = document.getElementById('stream-image');
+        const loadingSpinner = document.querySelector('.loading-spinner');
+        const loadingText = document.querySelector('.loading-text');
+        const errorMessage = document.querySelector('.error-message');
+        
+        let loadTimeout;
+
+        streamImage.addEventListener('load', function() {
+            clearTimeout(loadTimeout);
+            loadingSpinner.style.display = 'none';
+            loadingText.style.display = 'none';
+            errorMessage.classList.remove('visible');
+            streamImage.classList.add('loaded');
+        });
+
+        streamImage.addEventListener('error', function() {
+            clearTimeout(loadTimeout);
+            loadingSpinner.style.display = 'none';
+            loadingText.style.display = 'none';
+            errorMessage.classList.add('visible');
+            console.error('Stream failed to load');
+        });
+
+        loadTimeout = setTimeout(function() {
+            if (!streamImage.complete || !streamImage.naturalHeight) {
+                loadingSpinner.style.display = 'none';
+                loadingText.style.display = 'none';
+                errorMessage.classList.add('visible');
+            }
+        }, CONFIG.streamLoadTimeout);
+
+        function retryStreamLoad() {
+            streamImage.src = CONFIG.streamUrl + '?t=' + new Date().getTime();
+        }
+
+        setInterval(function() {
+            if (errorMessage.classList.contains('visible')) {
+                retryStreamLoad();
+            }
+        }, 30000);
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'f' || e.key === 'F') {
+                toggleFullscreen();
+            }
+            if (e.key === 'Escape') {
+                closeFullscreen();
+            }
+            if (e.key === 'm' || e.key === 'M') {
+                toggleMute();
+            }
+        });
+    </script>
+
+</body>
+</html>

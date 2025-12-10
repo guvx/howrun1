@@ -1,0 +1,12 @@
+flask==3.0.0
+imageio==2.33.0
+opencv-python-headless==4.8.1.78
+gymnasium==0.29.1
+stable-baselines3==2.2.1
+torch==2.1.0
+gunicorn==21.2.0
+```
+
+### **2. Create `Procfile`**
+```
+web: gunicorn stream:app --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 120
